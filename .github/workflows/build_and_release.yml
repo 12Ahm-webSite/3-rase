@@ -87,12 +87,16 @@ jobs:
 
       - name: Import Assets
         run: |
-          godot --headless --editor --quit || true
+          godot --headless --import
 
       - name: Export APK
         run: |
+          export ANDROID_HOME="/usr/local/lib/android/sdk"
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          adb start-server
           mkdir -p build/android
           godot --headless --export-release "Android" build/android/3rase.apk
+          test -f build/android/3rase.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
@@ -141,7 +145,7 @@ jobs:
 
       - name: Import Assets
         run: |
-          godot --headless --editor --quit || true
+          godot --headless --import
 
       - name: Export Windows EXE
         run: |
@@ -196,7 +200,7 @@ jobs:
 
       - name: Import Assets
         run: |
-          godot --headless --editor --quit || true
+          godot --headless --import
 
       - name: Export Linux Binary
         run: |
