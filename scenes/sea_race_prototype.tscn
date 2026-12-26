@@ -1,0 +1,56 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scenes/sea_race_prototype.gd" id="1_sea"]
+[ext_resource type="PackedScene" path="res://assets/tracks/coral_harbor/coral_harbor_track.glb" id="2_track"]
+[ext_resource type="PackedScene" path="res://assets/vehicles/sea/boat_01_void_wave.glb" id="3_boat"]
+[ext_resource type="Shader" path="res://assets/shaders/raymarch_clouds_sky.gdshader" id="4_clouds"]
+[ext_resource type="Shader" path="res://assets/shaders/ocean_waves.gdshader" id="5_ocean"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_sky"]
+shader = ExtResource("4_clouds")
+
+[sub_resource type="Sky" id="Sky_raymarch"]
+sky_material = SubResource("ShaderMaterial_sky")
+
+[sub_resource type="Environment" id="Environment_sea"]
+background_mode = 2
+sky = SubResource("Sky_raymarch")
+ambient_light_source = 3
+ambient_light_energy = 0.85
+tonemap_mode = 3
+ssao_enabled = true
+ssao_radius = 1.6
+ssao_intensity = 1.8
+glow_enabled = true
+glow_intensity = 0.24
+adjustment_enabled = true
+adjustment_contrast = 1.06
+adjustment_saturation = 1.10
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ocean"]
+shader = ExtResource("5_ocean")
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_ocean"]
+size = Vector2(620, 620)
+subdivide_width = 64
+subdivide_depth = 64
+
+[node name="SeaRacePrototype" type="Node3D"]
+script = ExtResource("1_sea")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_sea")
+
+[node name="SunLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.848048, -0.354534, 0.393772, 0, 0.743145, 0.669131, -0.529919, -0.567455, 0.630222, 0, 80, 0)
+light_energy = 1.4
+shadow_enabled = true
+
+[node name="OceanPreview" type="MeshInstance3D" parent="."]
+mesh = SubResource("PlaneMesh_ocean")
+material_override = SubResource("ShaderMaterial_ocean")
+
+[node name="CoralHarborPreview" parent="." instance=ExtResource("2_track")]
+
+[node name="VoidWavePreview" parent="." instance=ExtResource("3_boat")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -76, 0.8, 58)

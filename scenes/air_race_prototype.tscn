@@ -1,0 +1,43 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scenes/air_race_prototype.gd" id="1_air"]
+[ext_resource type="PackedScene" path="res://assets/tracks/sky_archipelago/sky_archipelago_track.glb" id="2_track"]
+[ext_resource type="PackedScene" path="res://assets/vehicles/air/plane_01_void_striker.glb" id="3_plane"]
+[ext_resource type="Shader" path="res://assets/shaders/raymarch_clouds_sky.gdshader" id="4_clouds"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_sky"]
+shader = ExtResource("4_clouds")
+
+[sub_resource type="Sky" id="Sky_raymarch"]
+sky_material = SubResource("ShaderMaterial_sky")
+
+[sub_resource type="Environment" id="Environment_air"]
+background_mode = 2
+sky = SubResource("Sky_raymarch")
+ambient_light_source = 3
+ambient_light_energy = 0.85
+tonemap_mode = 3
+ssao_enabled = true
+ssao_radius = 1.8
+ssao_intensity = 1.8
+glow_enabled = true
+glow_intensity = 0.38
+adjustment_enabled = true
+adjustment_contrast = 1.07
+adjustment_saturation = 1.12
+
+[node name="AirRacePrototype" type="Node3D"]
+script = ExtResource("1_air")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_air")
+
+[node name="SunLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.819152, -0.40558, 0.40558, 0, 0.707107, 0.707107, -0.573576, -0.579228, 0.579228, 0, 80, 0)
+light_energy = 1.4
+shadow_enabled = true
+
+[node name="SkyArchipelagoPreview" parent="." instance=ExtResource("2_track")]
+
+[node name="VoidStrikerPreview" parent="." instance=ExtResource("3_plane")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -95, 36, 72)

@@ -1,0 +1,293 @@
+name: Build Game (APK, EXE, DEB)
+
+on:
+  push:
+    branches: [ main, master ]
+    tags: [ 'v*' ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  # =================================================================
+  # 1. ANDROID EXPORT (APK)
+  # =================================================================
+  build-android:
+    name: Build Android (APK)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Android SDK Environment
+        run: |
+          ANDROID_HOME="/usr/local/lib/android/sdk"
+          echo "ANDROID_HOME=$ANDROID_HOME" >> $GITHUB_ENV
+          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> $GITHUB_ENV
+          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> $GITHUB_PATH
+          echo "$ANDROID_HOME/platform-tools" >> $GITHUB_PATH
+          echo "$ANDROID_HOME/build-tools/34.0.0" >> $GITHUB_PATH
+
+      - name: Accept Android SDK Licenses
+        run: |
+          export ANDROID_HOME="/usr/local/lib/android/sdk"
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$PATH"
+          yes | sdkmanager --licenses || true
+
+      - name: Install System Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y wget unzip
+
+      - name: Download Godot 4.7.2 & Export Templates
+        run: |
+          GODOT_RELEASE="4.7.2-stable"
+          GODOT_VERSION="4.7.2.stable"
+          wget -q https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE}/Godot_v${GODOT_RELEASE}_linux.x86_64.zip
+          unzip -q Godot_v${GODOT_RELEASE}_linux.x86_64.zip
+          sudo mv Godot_v${GODOT_RELEASE}_linux.x86_64 /usr/local/bin/godot
+          sudo chmod +x /usr/local/bin/godot
+
+          wget -q https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE}/Godot_v${GODOT_RELEASE}_export_templates.tpz
+          unzip -q Godot_v${GODOT_RELEASE}_export_templates.tpz
+
+          mkdir -p ~/.local/share/godot/export_templates/${GODOT_VERSION}
+          cp -r templates/* ~/.local/share/godot/export_templates/${GODOT_VERSION}/
+
+          mkdir -p ~/.local/share/godot/export_templates/${GODOT_RELEASE}
+          cp -r templates/* ~/.local/share/godot/export_templates/${GODOT_RELEASE}/
+
+          mkdir -p ~/.local/share/godot/templates/${GODOT_VERSION}
+          cp -r templates/* ~/.local/share/godot/templates/${GODOT_VERSION}/
+
+          mkdir -p ~/.local/share/godot/templates/${GODOT_RELEASE}
+          cp -r templates/* ~/.local/share/godot/templates/${GODOT_RELEASE}/
+
+      - name: Configure Godot Android Settings & Keystore
+        run: |
+          if [ ! -f debug.keystore ]; then
+            keytool -keyalg RSA -genkeypair -alias androiddebugkey -keypass android -keystore debug.keystore -storepass android -dname "CN=Android Debug,O=Android,C=US" -validity 9999 -deststoretype pkcs12
+          fi
+
+          mkdir -p ~/.config/godot
+          printf '[gd_resource type="EditorSettings" format=3]\n\n[resource]\nexport/android/android_sdk_path = "%s"\nexport/android/debug_keystore = "%s"\nexport/android/debug_keystore_pass = "android"\nexport/android/debug_keystore_user = "androiddebugkey"\nexport/android/java_sdk_path = "%s"\n' "$ANDROID_HOME" "$GITHUB_WORKSPACE/debug.keystore" "$JAVA_HOME" > ~/.config/godot/editor_settings-4.7.tres
+          cp ~/.config/godot/editor_settings-4.7.tres ~/.config/godot/editor_settings-4.tres
+          cp ~/.config/godot/editor_settings-4.7.tres ~/.config/godot/editor_settings-4.7.2.tres
+          echo "Generated EditorSettings:"
+          cat ~/.config/godot/editor_settings-4.7.tres
+
+      - name: Import Assets
+        run: |
+          godot --headless --editor --quit || true
+
+      - name: Export APK
+        run: |
+          mkdir -p build/android
+          godot --headless --export-release "Android" build/android/3rase.apk
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: 3rase_Android_APK
+          path: build/android/3rase.apk
+
+  # =================================================================
+  # 2. WINDOWS EXPORT (EXE)
+  # =================================================================
+  build-windows:
+    name: Build Windows (EXE)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Install System Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y wget unzip zip
+
+      - name: Download Godot 4.7.2 & Export Templates
+        run: |
+          GODOT_RELEASE="4.7.2-stable"
+          GODOT_VERSION="4.7.2.stable"
+          wget -q https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE}/Godot_v${GODOT_RELEASE}_linux.x86_64.zip
+          unzip -q Godot_v${GODOT_RELEASE}_linux.x86_64.zip
+          sudo mv Godot_v${GODOT_RELEASE}_linux.x86_64 /usr/local/bin/godot
+          sudo chmod +x /usr/local/bin/godot
+
+          wget -q https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE}/Godot_v${GODOT_RELEASE}_export_templates.tpz
+          unzip -q Godot_v${GODOT_RELEASE}_export_templates.tpz
+
+          mkdir -p ~/.local/share/godot/export_templates/${GODOT_VERSION}
+          cp -r templates/* ~/.local/share/godot/export_templates/${GODOT_VERSION}/
+
+          mkdir -p ~/.local/share/godot/export_templates/${GODOT_RELEASE}
+          cp -r templates/* ~/.local/share/godot/export_templates/${GODOT_RELEASE}/
+
+          mkdir -p ~/.local/share/godot/templates/${GODOT_VERSION}
+          cp -r templates/* ~/.local/share/godot/templates/${GODOT_VERSION}/
+
+          mkdir -p ~/.local/share/godot/templates/${GODOT_RELEASE}
+          cp -r templates/* ~/.local/share/godot/templates/${GODOT_RELEASE}/
+
+      - name: Import Assets
+        run: |
+          godot --headless --editor --quit || true
+
+      - name: Export Windows EXE
+        run: |
+          mkdir -p build/windows
+          godot --headless --export-release "Windows Desktop" build/windows/3rase.exe
+          cd build/windows && zip -r ../../3rase_Windows.zip . && cd ../..
+
+      - name: Upload Windows Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: 3rase_Windows_EXE
+          path: 3rase_Windows.zip
+
+  # =================================================================
+  # 3. LINUX EXPORT (DEB PACKAGE)
+  # =================================================================
+  build-linux-deb:
+    name: Build Linux (DEB Package)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Install System Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y wget unzip dpkg
+
+      - name: Download Godot 4.7.2 & Export Templates
+        run: |
+          GODOT_RELEASE="4.7.2-stable"
+          GODOT_VERSION="4.7.2.stable"
+          wget -q https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE}/Godot_v${GODOT_RELEASE}_linux.x86_64.zip
+          unzip -q Godot_v${GODOT_RELEASE}_linux.x86_64.zip
+          sudo mv Godot_v${GODOT_RELEASE}_linux.x86_64 /usr/local/bin/godot
+          sudo chmod +x /usr/local/bin/godot
+
+          wget -q https://github.com/godotengine/godot/releases/download/${GODOT_RELEASE}/Godot_v${GODOT_RELEASE}_export_templates.tpz
+          unzip -q Godot_v${GODOT_RELEASE}_export_templates.tpz
+
+          mkdir -p ~/.local/share/godot/export_templates/${GODOT_VERSION}
+          cp -r templates/* ~/.local/share/godot/export_templates/${GODOT_VERSION}/
+
+          mkdir -p ~/.local/share/godot/export_templates/${GODOT_RELEASE}
+          cp -r templates/* ~/.local/share/godot/export_templates/${GODOT_RELEASE}/
+
+          mkdir -p ~/.local/share/godot/templates/${GODOT_VERSION}
+          cp -r templates/* ~/.local/share/godot/templates/${GODOT_VERSION}/
+
+          mkdir -p ~/.local/share/godot/templates/${GODOT_RELEASE}
+          cp -r templates/* ~/.local/share/godot/templates/${GODOT_RELEASE}/
+
+      - name: Import Assets
+        run: |
+          godot --headless --editor --quit || true
+
+      - name: Export Linux Binary
+        run: |
+          mkdir -p build/linux
+          godot --headless --export-release "Linux" build/linux/3rase.x86_64
+          chmod +x build/linux/3rase.x86_64
+
+      - name: Build Debian (.deb) Package
+        run: |
+          mkdir -p build/deb/DEBIAN
+          mkdir -p build/deb/usr/bin
+          mkdir -p build/deb/usr/share/3rase
+          mkdir -p build/deb/usr/share/applications
+          mkdir -p build/deb/usr/share/icons/hicolor/scalable/apps
+
+          cp build/linux/3rase.x86_64 build/deb/usr/share/3rase/
+          chmod +x build/deb/usr/share/3rase/3rase.x86_64
+
+          cat << 'EOF' > build/deb/usr/bin/3rase
+          #!/bin/sh
+          exec /usr/share/3rase/3rase.x86_64 "$@"
+          EOF
+          chmod +x build/deb/usr/bin/3rase
+
+          cat << 'EOF' > build/deb/usr/share/applications/3rase.desktop
+          [Desktop Entry]
+          Name=3rase
+          Comment=3D Arcade Land, Air & Sea Racing Game
+          Exec=3rase
+          Icon=3rase
+          Terminal=false
+          Type=Application
+          Categories=Game;RacingGame;
+          EOF
+
+          cp icon.svg build/deb/usr/share/icons/hicolor/scalable/apps/3rase.svg
+
+          cat << 'EOF' > build/deb/DEBIAN/control
+          Package: 3rase
+          Version: 1.0.0
+          Section: games
+          Priority: optional
+          Architecture: amd64
+          Maintainer: 3rase Team <developer@example.com>
+          Description: 3rase 3D Arcade Racing Game
+           A fast-paced stylized 3D Land, Air & Sea arcade racing game developed in Godot 4.
+          EOF
+
+          dpkg-deb --build --root-owner-group build/deb build/3rase_1.0.0_amd64.deb
+
+      - name: Upload Linux DEB Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: 3rase_Linux_DEB
+          path: build/3rase_1.0.0_amd64.deb
+
+  # =================================================================
+  # 4. GITHUB RELEASE (WHEN TAGGED OR MANUALLY TRIGGERED)
+  # =================================================================
+  release:
+    name: Publish GitHub Release
+    needs: [build-android, build-windows, build-linux-deb]
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download All Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release_files
+
+      - name: Flatten Files
+        run: |
+          mkdir -p final_release
+          find release_files -type f -exec mv {} final_release/ \;
+          ls -lh final_release/
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            final_release/3rase.apk
+            final_release/3rase_Windows.zip
+            final_release/3rase_1.0.0_amd64.deb
+          tag_name: ${{ github.ref_name }}
+          name: 3rase ${{ github.ref_name }}
+          body: |
+            ### 🎮 3rase — Official Builds
+            
+            Multi-platform releases compiled automatically with Godot 4.7.2:
+            - **📱 Android APK:** `3rase.apk`
+            - **💻 Windows EXE:** `3rase_Windows.zip` (includes standalone executable)
+            - **🐧 Linux DEB:** `3rase_1.0.0_amd64.deb` (Debian / Ubuntu / Linux Mint installer)
+          draft: false
+          prerelease: false

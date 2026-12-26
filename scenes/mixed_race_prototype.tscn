@@ -1,0 +1,56 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scenes/mixed_race_prototype.gd" id="1_mix"]
+[ext_resource type="PackedScene" path="res://assets/tracks/triple_horizon/triple_horizon_track.glb" id="2_track"]
+[ext_resource type="PackedScene" path="res://assets/vehicles/land/buggy_01/buggy_01.glb" id="3_buggy"]
+[ext_resource type="Shader" path="res://assets/shaders/raymarch_clouds_sky.gdshader" id="4_clouds"]
+[ext_resource type="Shader" path="res://assets/shaders/ocean_waves.gdshader" id="5_ocean"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_sky"]
+shader = ExtResource("4_clouds")
+
+[sub_resource type="Sky" id="Sky_raymarch"]
+sky_material = SubResource("ShaderMaterial_sky")
+
+[sub_resource type="Environment" id="Environment_mix"]
+background_mode = 2
+sky = SubResource("Sky_raymarch")
+ambient_light_source = 3
+ambient_light_energy = 0.85
+tonemap_mode = 3
+ssao_enabled = true
+ssao_radius = 1.6
+ssao_intensity = 1.9
+glow_enabled = true
+glow_intensity = 0.26
+adjustment_enabled = true
+adjustment_contrast = 1.07
+adjustment_saturation = 1.12
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_ocean"]
+shader = ExtResource("5_ocean")
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_ocean"]
+size = Vector2(960, 960)
+subdivide_width = 64
+subdivide_depth = 64
+
+[node name="MixedRacePrototype" type="Node3D"]
+script = ExtResource("1_mix")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_mix")
+
+[node name="SunLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.438371, -0.502411, 0.745395, 0, 0.829038, 0.559193, -0.898794, -0.245134, 0.363426, 0, 80, 0)
+light_energy = 1.32
+shadow_enabled = true
+
+[node name="OceanPreview" type="MeshInstance3D" parent="."]
+mesh = SubResource("PlaneMesh_ocean")
+material_override = SubResource("ShaderMaterial_ocean")
+
+[node name="TripleHorizonPreview" parent="." instance=ExtResource("2_track")]
+
+[node name="BuggyPreview" parent="." instance=ExtResource("3_buggy")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -230, 5.8, 170)

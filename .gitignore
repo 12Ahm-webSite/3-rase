@@ -1,3 +1,38 @@
-# Godot 4+ specific ignores
+# Godot 4+ cache & generated files
 .godot/
+.nomedia
 /android/
+
+# Export / build artifacts
+build/
+release_files/
+final_release/
+*.apk
+*.aab
+*.exe
+*.pck
+*.deb
+*.zip
+*.tar.gz
+
+# Signing keys & secrets (never commit!)
+*.keystore
+*.jks
+*.p12
+.env
+
+# Blender backups & temp files
+*.blend1
+*.blend2
+*.blend@
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+*~
+*.tmp
+*.log
+
+# Local MCP addon config / session files (optional local dev tooling)
+addons/godot_mcp/
+core/diag_sim.gd
